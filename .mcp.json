@@ -1,0 +1,21 @@
+
+{
+  "mcpServers": {
+    "glossary": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/workspaces/lecture-ai-engineering-2026",
+        "python",
+        "-m",
+        "app.mcp_server"
+      ]
+    },
+    "aws": {
+      "type": "http",
+      "url": "https://knowledge-mcp.global.api.aws"
+    }
+  }
+}
