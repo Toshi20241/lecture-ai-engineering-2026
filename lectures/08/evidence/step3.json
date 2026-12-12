@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "step": "step3",
+  "run_name": "lec08-step3-20261212T122516-aec16761",
+  "measured_at": "2026-12-12T12:25:16+00:00",
+  "repeat": 1,
+  "config": {
+    "eval_set": "data/eval/lec08_regression.jsonl",
+    "eval_set_version": "v1",
+    "checks": {
+      "citation": "出典：回答に「第N回・PDF p.N」がある",
+      "searched": "検索：search_materials を呼んだ",
+      "no_search_error": "検索エラーなし：search_materials が error を返していない",
+      "expected_lecture": "根拠の回：出典に、質問が対象とする回が含まれる"
+    },
+    "case_ids": [
+      "lec01-5steps",
+      "lec02-lora",
+      "lec03-loop"
+    ]
+  },
+  "source": "Codespaces or user execution environment; real API gate",
+  "gate_sha": "6243a7c2e2fd226f2990b8a579f0563e51718376de0279412f454d98e7c596d4",
+  "agent_sha": "00764c1d37438bc9ad12d4e32844f327778756d8b52998ed1b5ef2cc2720e581",
+  "fingerprint": {
+    "model": "gemini-3.5-flash-lite",
+    "instructions_sha": "b922c00126d0",
+    "tools_sha": "a56c8c139d05",
+    "index_sha": "600d7a3633d8",
+    "embedding_model": "gemini-embedding-001 (768次元)",
+    "rag_top_k": 5,
+    "eval_set": "data/eval/lec08_regression.jsonl v1",
+    "eval_set_sha": "c30b872a05e2",
+    "judge": "ルール判定（LLM 採点なし）",
+    "judge_rules_version": "citation-pages-v1",
+    "judge_rules_sha": "8c3b09dd9094"
+  },
+  "rounds": [
+    [
+      {
+        "id": "lec01-5steps",
+        "question": "第1回で説明された、AIエンジニアリングの5つの工程を教えてください。",
+        "answer": "第1回で説明されたAIエンジニアリングの5つの工程は以下の通りです（第1回・PDF p.34、p.54）。\n\n1. **問題設定**\n   - 入力と出力を決める\n   - 評価方法を決める\n   - 実現性・価値を見積もる\n2. **データ収集**\n   - 学習・評価データを用意する\n   - データの流れを設計する\n3. **モデル学習**\n   - モデルの選択・適応を行う\n   - うまくいかない原因の切り分けを行う\n4. **デプロイ**\n   - 使える形で公開する\n   - システム構成・負荷対策を行う\n5. **改善**\n   - 運用状況を監視する\n   - 自動テスト・反映を行う\n   - MLOpsを活用する\n\nAIエンジニアリングはモデルを作るだけでなく、これら5つの工程の繰り返し（改善サイクル）を自分で回すことが重要であると説明されています（第1回・PDF p.34）。",
+        "checks": {
+          "citation": true,
+          "searched": true,
+          "no_search_error": true,
+          "expected_lecture": true,
+          "citation_pages": true
+        },
+        "passed": true,
+        "search_errors": [],
+        "retrieved": [
+          [
+            1,
+            32
+          ],
+          [
+            1,
+            34
+          ],
+          [
+            1,
+            51
+          ],
+          [
+            1,
+            53
+          ],
+          [
+            1,
+            54
+          ]
+        ],
+        "searches": 1,
+        "requests": 2,
+        "input_tokens": 2241,
+        "output_tokens": 246,
+        "cost_usd": 0.0012873,
+        "latency_sec": 1.99,
+        "model_version": "gemini-3.5-flash-lite"
+      },
+      {
+        "id": "lec02-lora",
+        "question": "第2回の説明では、LoRAは何を固定し、何を学習しますか？",
+        "answer": "講義資料によると、LoRAでは以下のようになっています。\n\n* **固定するもの**：元の重み（本体）は固定して学習しません（第2回・PDF p.52）。\n* **学習するもの**：細長い2つの小さな行列（行列A・B）の積で表される、変化分（小さな「差分」）だけを学習します（第2回・PDF p.51, p.52）。",
+        "checks": {
+          "citation": true,
+          "searched": true,
+          "no_search_error": true,
+          "expected_lecture": true,
+          "citation_pages": true
+        },
+        "passed": true,
+        "search_errors": [],
+        "retrieved": [
+          [
+            2,
+            47
+          ],
+          [
+            2,
+            51
+          ],
+          [
+            2,
+            52
+          ],
+          [
+            2,
+            54
+          ],
+          [
+            2,
+            60
+          ]
+        ],
+        "searches": 1,
+        "requests": 2,
+        "input_tokens": 3100,
+        "output_tokens": 114,
+        "cost_usd": 0.001215,
+        "latency_sec": 1.69,
+        "model_version": "gemini-3.5-flash-lite"
+      },
+      {
+        "id": "lec03-loop",
+        "question": "第3回では、エージェントの「ループ」はどのような仕組みだと説明されましたか？",
+        "answer": "第3回の講義資料によると、エージェントの「ループ」の仕組みや特徴について以下のように説明されています。\n\n* **ツールの結果を自動的にモデルに入力する仕組み**\n  * モデルが次の操作（呼び出し）を書き、ハーネス（モデルを動かすプログラム）がそれを実行し、その結果をコンテキストに戻すという一連の流れを自動的に行います（第3回・PDF p.12）。\n* **誤差の累積と「戻れるループ」**\n  * 途中の結果を確かめないと誤差が蓄積しますが、完了条件を数字や true/false で測れるように設定して1回ごとに確かめることで、失敗が積み重なる前に悪い結果をその場で見つけて元に戻ることができます（第3回・PDF p.18, p.20）。\n  * 講義内では、スコアが向上した場合は結果を残してそこから次を試し、低下した場合は結果を捨てて元の地点に戻る仕組み（autoresearchなど）が紹介されています（第3回・PDF p.20, p.21）。",
+        "checks": {
+          "citation": true,
+          "searched": true,
+          "no_search_error": true,
+          "expected_lecture": true,
+          "citation_pages": true
+        },
+        "passed": true,
+        "search_errors": [],
+        "retrieved": [
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            12
+          ],
+          [
+            3,
+            18
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            3,
+            21
+          ]
+        ],
+        "searches": 1,
+        "requests": 2,
+        "input_tokens": 2109,
+        "output_tokens": 263,
+        "cost_usd": 0.0012902,
+        "latency_sec": 2.08,
+        "model_version": "gemini-3.5-flash-lite"
+      }
+    ]
+  ],
+  "stage0_passed": true,
+  "stage1_completed": true,
+  "exit_code": 0,
+  "log_file": ".cache/mlflow/lec08-logs/lec08-step3-20261212T122516-aec16761.log",
+  "run_id": "768bf4d076594de5a8b2388016e8b444",
+  "params": {
+    "model": "gemini-3.5-flash-lite",
+    "instructions_sha": "b922c00126d0",
+    "tools_sha": "a56c8c139d05",
+    "index_sha": "600d7a3633d8",
+    "embedding_model": "gemini-embedding-001 (768次元)",
+    "rag_top_k": "5",
+    "eval_set": "data/eval/lec08_regression.jsonl v1",
+    "eval_set_sha": "c30b872a05e2",
+    "judge": "ルール判定（LLM 採点なし）",
+    "judge_rules_version": "citation-pages-v1",
+    "judge_rules_sha": "8c3b09dd9094",
+    "git_commit": "9975018",
+    "git_dirty": "True",
+    "repeat": "1",
+    "model_version": "gemini-3.5-flash-lite"
+  },
+  "metrics": {
+    "pass_rate": 1.0,
+    "citation_rate": 1.0,
+    "citation_pages_rate": 1.0,
+    "expected_lecture_rate": 1.0,
+    "search_error_rate": 0.0,
+    "requests_per_question": 2.0,
+    "searches_per_question": 1.0,
+    "latency_sec": 1.92,
+    "latency_sec_median": 1.99,
+    "latency_sec_max": 2.08,
+    "input_tokens": 7450.0,
+    "output_tokens": 623.0,
+    "cost_usd": 0.0037925
+  },
+  "tags": {
+    "mlflow.user": "vscode",
+    "mlflow.source.name": "/workspaces/lecture-ai-engineering-2026/app/gate.py",
+    "mlflow.source.type": "LOCAL",
+    "mlflow.source.git.commit": "99750187aece75d2a3625a4eec77b657db54a0bd",
+    "mlflow.source.git.branch": "lec08",
+    "mlflow.source.git.repoURL": "https://github.com/Toshi20241/lecture-ai-engineering-2026",
+    "mlflow.runName": "lec08-step3-20261212T122516-aec16761",
+    "gate": "pass",
+    "stopped_at": "stage1"
+  },
+  "traces": [
+    {
+      "trace_id": "tr-c2b6c2513dfdb05c0414dc580f4a5663",
+      "search_spans": [
+        {
+          "name": "search_materials",
+          "outputs": {
+            "results": [
+              {
+                "lecture": 3,
+                "page": 12
+              },
+              {
+                "lecture": 3,
+                "page": 4
+              },
+              {
+                "lecture": 3,
+                "page": 18
+              },
+              {
+                "lecture": 3,
+                "page": 21
+              },
+              {
+                "lecture": 3,
+                "page": 20
+              }
+            ],
+            "has_error": false
+          }
+        }
+      ]
+    },
+    {
+      "trace_id": "tr-1f0cfc76b89bf0f573b1c1f2b34ed69f",
+      "search_spans": [
+        {
+          "name": "search_materials",
+          "outputs": {
+            "results": [
+              {
+                "lecture": 2,
+                "page": 52
+              },
+              {
+                "lecture": 2,
+                "page": 51
+              },
+              {
+                "lecture": 2,
+                "page": 60
+              },
+              {
+                "lecture": 2,
+                "page": 47
+              },
+              {
+                "lecture": 2,
+                "page": 54
+              }
+            ],
+            "has_error": false
+          }
+        }
+      ]
+    },
+    {
+      "trace_id": "tr-d2909d30e352017097a58c4a90ee72a1",
+      "search_spans": [
+        {
+          "name": "search_materials",
+          "outputs": {
+            "results": [
+              {
+                "lecture": 1,
+                "page": 34
+              },
+              {
+                "lecture": 1,
+                "page": 54
+              },
+              {
+                "lecture": 1,
+                "page": 51
+              },
+              {
+                "lecture": 1,
+                "page": 53
+              },
+              {
+                "lecture": 1,
+                "page": 32
+              }
+            ],
+            "has_error": false
+          }
+        }
+      ]
+    }
+  ]
+}
