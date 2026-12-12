@@ -16,6 +16,7 @@ LLM による採点は使わない。安い検査から順に走らせる、と�
 
 import argparse
 import hashlib
+import inspect
 import json
 import re
 import statistics
@@ -34,7 +35,14 @@ EXPERIMENT = "lec08-gate"
 
 # 回答の中の出典「第N回・PDF p.N」。N（回）を取り出す
 CITATION = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*\d+")
-CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回"}
+# CITATION の既存の戻り値（回だけ）を変えずに、各出典の全ページを取り出す。
+# 例: 第2回・PDF p.51, p.52 / 第2回 PDF p.51, 52 / 第2回・PDF p.51-53
+PAGE_REFERENCE = r"(?:p\.?\s*)?\d+(?:\s*[-–—〜～]\s*(?:p\.?\s*)?\d+)?"
+CITATION_PAGES = re.compile(
+    r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*"
+    rf"(p\.?\s*\d+(?:\s*[-–—〜～]\s*(?:p\.?\s*)?\d+)?(?:\s*[,、]\s*{PAGE_REFERENCE})*)"
+)
+CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回", "citation_pages": "出典のページ"}
 
 # 答えを決めるもの（モデル・指示・参照データ・行動・物差し）と、run に記録する項目の対応
 CATEGORIES = {
@@ -43,6 +51,7 @@ CATEGORIES = {
     "参照データ": ["index_sha", "embedding_model", "rag_top_k"],
     "行動（ツール）": ["tools_sha"],
     "物差し（評価セット）": ["eval_set", "eval_set_sha"],
+    "物差し（判定ルール）": ["judge_rules_sha"],
 }
 
 
@@ -121,6 +130,12 @@ def fingerprint(agent_module, config: dict) -> dict:
         "eval_set": f"{config['eval_set']} {config['eval_set_version']}",
         "eval_set_sha": sha((ROOT / config["eval_set"]).read_bytes()),
         "judge": "ルール判定（LLM 採点なし）",
+        "judge_rules_version": "citation-pages-v1",
+        "judge_rules_sha": sha(json.dumps({
+            "citation": CITATION.pattern,
+            "citation_pages": CITATION_PAGES.pattern,
+            "check_answer": inspect.getsource(check_answer),
+        }, ensure_ascii=False, sort_keys=True)),
     }
 
 
@@ -157,12 +172,24 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
     retrieved は、検索で取得したページの (回, ページ) の集まり。例: {(2, 51), (2, 52)}
     """
     cited = {int(n) for n in CITATION.findall(answer)}
-    # TODO(第8回 宿題・実装): 回答に書いたページが retrieved に含まれるかを確かめるルールを足そう
+    cited_pages = set()
+    valid_pages = True
+    for lecture, references in CITATION_PAGES.findall(answer):
+        for reference in re.split(r"[,、]", references):
+            pages = [int(n) for n in re.findall(r"\d+", reference)]
+            start, end = pages[0], pages[-1]
+            # 存在しない0ページ・逆順の範囲は不合格。巨大な範囲を展開しない。
+            if start < 1 or end < start or end - start + 1 > len(retrieved):
+                valid_pages = False
+                continue
+            cited_pages.update((int(lecture), page) for page in range(start, end + 1))
+    pages_retrieved = valid_pages and bool(cited_pages) and cited_pages.issubset(retrieved)
     return {
         "citation": bool(cited),
         "searched": "search_materials" in called,
         "no_search_error": not search_errors,
         "expected_lecture": expect_lecture in cited,
+        "citation_pages": pages_retrieved,
     }
 
 
@@ -246,6 +273,7 @@ def summarize(rounds: list[list[dict]]) -> dict:
     metrics = {
         "pass_rate": statistics.mean(r["passed"] for r in flat),
         "citation_rate": rate("citation"),
+        "citation_pages_rate": rate("citation_pages"),
         "expected_lecture_rate": rate("expected_lecture"),
         "search_error_rate": 1 - rate("no_search_error"),
         "requests_per_question": per_question("requests"),
@@ -269,14 +297,17 @@ def summarize(rounds: list[list[dict]]) -> dict:
     return metrics
 
 
-def print_summary(metrics: dict, baseline: dict | None) -> None:
+def print_summary(metrics: dict, baseline: dict | None, *, same_rules: bool = True) -> None:
     print("[集計]")
     labels = [("pass_rate", "退行ケースの合格率"), ("citation_rate", "出典付与率"),
+              ("citation_pages_rate", "取得ページと一致した出典の割合（回答単位）"),
               ("search_error_rate", "検索エラーの割合"), ("requests_per_question", "1回の質問のモデル応答")]
     for key, label in labels:
         value = metrics[key]
         text = f"{value:.2f}" + (f" ± {metrics[key + '_std']:.2f}" if key + "_std" in metrics else "")
-        if baseline and key in baseline.get("metrics", {}):
+        if baseline and key == "pass_rate" and not same_rules:
+            text += "（判定ルールの異なる配布ベースラインとの直接比較はしません）"
+        elif baseline and key in baseline.get("metrics", {}):
             base = baseline["metrics"][key]
             text += f"（ベースライン {base:.2f}" + (
                 f" ± {baseline['metrics'][key + '_std']:.2f}" if key + "_std" in baseline["metrics"] else "") + "）"
@@ -353,7 +384,9 @@ def main(argv: list[str] | None = None) -> int:
 
         metrics = summarize(rounds)
         passed = all(r["passed"] for one_round in rounds for r in one_round)
-        print_summary(metrics, baseline)
+        print_summary(metrics, baseline, same_rules=(
+            current.get("judge_rules_sha") == (baseline or {}).get("fingerprint", {}).get("judge_rules_sha")
+        ))
         failed = sum(not r["passed"] for one_round in rounds for r in one_round)
         if passed:
             print("[判定] 合格：退行ケースはすべて合格しました")

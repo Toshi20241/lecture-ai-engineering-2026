@@ -1,0 +1,8 @@
+{
+  "exit_code": 0,
+  "summary": "51 passed in 11.94s",
+  "executed_at": "2026-12-12T12:23:59+00:00",
+  "environment": "Python 3.12.16",
+  "cases_passed": 51,
+  "source": "受講者が実行した環境（Codespaces等）"
+}
